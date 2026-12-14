@@ -7,4 +7,5 @@ __all__ = [
     "ArtifactStore",
     "FilesystemArtifactStore",
     "MemoryArtifactStore",
+    "RustFSArtifactStore",
 ]
