@@ -25,6 +25,10 @@ class ScientificResultInterpreter(Protocol):
 
 
 class NullScientificResultInterpreter:
+    @property
+    def analysis_configuration(self) -> dict[str, object]:
+        return {}
+
     def interpret(
         self,
         *,

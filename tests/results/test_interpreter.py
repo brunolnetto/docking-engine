@@ -6,6 +6,8 @@ from moldock.domain import (
 )
 from moldock.results import (
     InMemoryScientificResultRepository,
+    NullScientificResultInterpreter,
+    ScientificResultInterpreter,
     VinaResultInterpreter,
 )
 from moldock.storage import MemoryArtifactStore
@@ -221,3 +223,10 @@ def test_vina_interpreter_exposes_effective_analysis_configuration():
     assert config["interactions"]["hydrophobic_cutoff_angstrom"] == 4.5
     assert config["interactions"]["hydrogen_bond_angle_degrees"] == 120.0
     assert config["interactions"]["salt_bridge_cutoff_angstrom"] == 5.5
+
+
+def test_null_interpreter_satisfies_protocol_with_empty_configuration():
+    interpreter = NullScientificResultInterpreter()
+
+    assert isinstance(interpreter, ScientificResultInterpreter)
+    assert interpreter.analysis_configuration == {}
