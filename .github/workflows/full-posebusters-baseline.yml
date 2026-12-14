@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       create_baseline_pr:
-        description: "Create a PR containing the measured engine-v1.json baseline"
+        description: "Push a branch with the measured engine-v1.json baseline and try to open a PR for it"
         required: true
         default: false
         type: boolean
@@ -273,8 +273,10 @@ jobs:
           path: .full-benchmark/aggregate/
           retention-days: 90
 
-      - name: Push measured-baseline branch
+      - name: Push measured-baseline branch and open PR
         if: ${{ inputs.create_baseline_pr }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           BRANCH="benchmark/posebusters-measured-baseline-${GITHUB_RUN_ID}"
           cp .full-benchmark/aggregate/engine-v1.json \
@@ -286,4 +288,12 @@ jobs:
           git commit -m "benchmark: record measured PoseBusters baseline"
           git push origin "$BRANCH"
           echo "Measured baseline branch pushed: $BRANCH"
-          echo "Open the PR with a GitHub user/app permitted to create pull requests."
+          if gh pr create \
+            --base "${GITHUB_REF_NAME}" \
+            --head "$BRANCH" \
+            --title "benchmark: record measured PoseBusters baseline" \
+            --body "Measured baseline from workflow run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} (commit ${GITHUB_SHA})."; then
+            echo "Pull request opened for $BRANCH"
+          else
+            echo "::notice::Could not open a PR with GITHUB_TOKEN (the repository may not allow Actions to create pull requests). Open it manually from branch $BRANCH."
+          fi
