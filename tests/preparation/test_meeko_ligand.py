@@ -365,3 +365,38 @@ def test_meeko_ligand_default_runner_delegates_to_subprocess(monkeypatch, tmp_pa
     assert calls[0][1]["cwd"] == tmp_path
     assert calls[0][1]["timeout"] == 3.0
     assert calls[0][1]["check"] is False
+
+
+def test_meeko_ligand_preparer_keeps_stdout_when_stderr_holds_only_warnings():
+    """Meeko reports actionable ligand failures on stdout while warning on stderr."""
+    preparer = MeekoLigandPreparer(
+        method_version="0.8.0",
+        runner=RecordingRunner(
+            returncode=1,
+            stdout="Molecule could not be parsed.",
+            stderr="RuntimeWarning: building chemical templates...",
+            write_output=False,
+        ),
+    )
+
+    with pytest.raises(MeekoLigandPreparationError) as error:
+        preparer.prepare(make_request())
+
+    message = str(error.value)
+    assert "could not be parsed" in message
+    assert "RuntimeWarning" in message
+
+
+def test_meeko_ligand_preparer_reports_placeholder_without_diagnostics():
+    preparer = MeekoLigandPreparer(
+        method_version="0.8.0",
+        runner=RecordingRunner(
+            returncode=1,
+            stdout="",
+            stderr="",
+            write_output=False,
+        ),
+    )
+
+    with pytest.raises(MeekoLigandPreparationError, match="no diagnostics"):
+        preparer.prepare(make_request())
