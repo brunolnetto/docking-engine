@@ -391,3 +391,38 @@ def test_meeko_receptor_default_runner_delegates_to_subprocess(monkeypatch, tmp_
     assert calls[0][1]["cwd"] == tmp_path
     assert calls[0][1]["timeout"] == 4.0
     assert calls[0][1]["check"] is False
+
+
+def test_meeko_receptor_preparer_keeps_stdout_when_stderr_holds_only_warnings():
+    """Meeko reports unknown-residue remedies on stdout while warning on stderr."""
+    preparer = MeekoReceptorPreparer(
+        method_version="0.8.0",
+        runner=RecordingRunner(
+            returncode=1,
+            stdout="Use --delete_residues to ignore them.",
+            stderr="RuntimeWarning: building chemical templates...",
+            write_output=False,
+        ),
+    )
+
+    with pytest.raises(MeekoReceptorPreparationError) as error:
+        preparer.prepare(make_request())
+
+    message = str(error.value)
+    assert "--delete_residues" in message
+    assert "RuntimeWarning" in message
+
+
+def test_meeko_receptor_preparer_reports_placeholder_without_diagnostics():
+    preparer = MeekoReceptorPreparer(
+        method_version="0.8.0",
+        runner=RecordingRunner(
+            returncode=1,
+            stdout="",
+            stderr="",
+            write_output=False,
+        ),
+    )
+
+    with pytest.raises(MeekoReceptorPreparationError, match="no diagnostics"):
+        preparer.prepare(make_request())

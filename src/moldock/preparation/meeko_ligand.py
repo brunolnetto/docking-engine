@@ -9,6 +9,7 @@ from typing import Callable
 from moldock.domain import DomainValidationError
 from moldock.domain.common import content_id
 
+from ._diagnostics import subprocess_diagnostics
 from .ligand import (
     LigandPreparationArtifact,
     LigandPreparationRequest,
@@ -116,7 +117,10 @@ class MeekoLigandPreparer:
                 ) from exc
 
             if process.returncode != 0:
-                diagnostics = process.stderr or process.stdout or "no diagnostics"
+                diagnostics = subprocess_diagnostics(
+                    process.stdout,
+                    process.stderr,
+                )
                 raise MeekoLigandPreparationError(
                     f"Meeko ligand preparation exited with code "
                     f"{process.returncode}: {diagnostics}"

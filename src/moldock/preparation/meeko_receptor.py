@@ -8,6 +8,7 @@ from typing import Callable
 
 from moldock.domain import DomainValidationError
 
+from ._diagnostics import subprocess_diagnostics
 from .receptor import (
     ReceptorPreparationArtifact,
     ReceptorPreparationRequest,
@@ -123,7 +124,10 @@ class MeekoReceptorPreparer:
                 ) from exc
 
             if process.returncode != 0:
-                diagnostics = process.stderr or process.stdout or "no diagnostics"
+                diagnostics = subprocess_diagnostics(
+                    process.stdout,
+                    process.stderr,
+                )
                 raise MeekoReceptorPreparationError(
                     f"Meeko receptor preparation exited with code "
                     f"{process.returncode}: {diagnostics}"
