@@ -32,6 +32,7 @@ from moldock.results import (
 from moldock.storage import FilesystemArtifactStore
 from moldock.toolchain import VinaMeekoToolchainPreflight
 
+from benchmarks.chemistry_stack import resolved_stack
 from benchmarks.posebusters.preparation_policy import preparation_decisions
 
 
@@ -400,7 +401,11 @@ def run_dataset(
 
     path = output_root / "engine_cases.json"
     path.write_text(
-        json.dumps({"cases": rows}, indent=2) + "\n",
+        json.dumps(
+            {"cases": rows, "chemistry_stack": resolved_stack()},
+            indent=2,
+        )
+        + "\n",
         encoding="utf-8",
     )
     return path

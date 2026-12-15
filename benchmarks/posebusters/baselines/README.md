@@ -48,3 +48,17 @@ Current default regression tolerances are:
 
 A manifest hash mismatch is a protocol change, not a regression comparison.
 Establish a new baseline lineage instead of comparing non-equivalent runs.
+
+## Chemistry stack
+
+RDKit performs the residue and template chemistry and arrives transitively
+through PoseBusters, so an RDKit upgrade changes preparation outcomes while
+leaving the manifest digest untouched. `protocol.chemistry_stack` in the
+manifest therefore declares the required RDKit version and Python minor series,
+and every shard records the versions it actually resolved into its
+`engine_cases.json`.
+
+`aggregate_shards.py` refuses to combine shards that resolved different stacks,
+and refuses a run whose stack does not satisfy the manifest. The agreed stack is
+propagated into the aggregate `engine_cases.json` as evidence of what produced
+the numbers.

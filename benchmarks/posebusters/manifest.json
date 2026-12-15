@@ -60,6 +60,11 @@
         5,
         9
       ]
+    },
+    "chemistry_stack": {
+      "rdkit_version": "2026.9.3",
+      "python_minor": "3.11",
+      "note": "RDKit arrives transitively through PoseBusters and performs the residue and template chemistry, so it is part of the protocol identity. Required Meeko and PoseBusters versions are declared by protocol.receptor.preparation_version and protocol.evaluation.posebusters_version."
     }
   },
   "published_reference": {

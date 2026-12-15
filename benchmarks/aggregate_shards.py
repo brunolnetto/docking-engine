@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 REPOSITORY_ROOT = HERE.parent
 sys.path.insert(0, str(REPOSITORY_ROOT))
 
+from benchmarks.chemistry_stack import required_stack, stack_mismatches
 from benchmarks.common import CaseResult, summarize, write_summary
 from benchmarks.interaction_summary import aggregate_family_rows, render_interaction_report
 from benchmarks.reliability import reliability_cohorts
@@ -177,6 +178,33 @@ def aggregate_interactions(
     return rows, summary
 
 
+def shard_chemistry_stack(paths: Iterable[Path]) -> dict[str, str]:
+    """The chemistry stack every shard agreed on.
+
+    Shards perform the preparation and docking, so their resolved versions --
+    not the aggregating job's -- define what produced the results. Disagreement
+    means the shards did not run the same protocol and must not be combined.
+    """
+
+    stacks: dict[str, dict[str, str]] = {}
+    for path in sorted(paths):
+        stack = _load_payload(path).get("chemistry_stack")
+        if not isinstance(stack, dict):
+            raise ValueError(f"{path} does not record a chemistry_stack")
+        stacks[str(path)] = {str(key): str(value) for key, value in stack.items()}
+    if not stacks:
+        raise ValueError("no shard chemistry stacks discovered")
+
+    distinct = {json.dumps(stack, sort_keys=True) for stack in stacks.values()}
+    if len(distinct) > 1:
+        rendered = "; ".join(
+            f"{path}={json.dumps(stack, sort_keys=True)}"
+            for path, stack in sorted(stacks.items())
+        )
+        raise ValueError(f"shards resolved different chemistry stacks: {rendered}")
+    return next(iter(stacks.values()))
+
+
 def _write_cases(path: Path, rows: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -210,6 +238,14 @@ def main() -> int:
     if not interaction_paths:
         raise ValueError("no shard interaction artifacts discovered")
 
+    chemistry_stack = shard_chemistry_stack(engine_paths)
+    mismatches = stack_mismatches(required_stack(manifest), chemistry_stack)
+    if mismatches:
+        raise ValueError(
+            "shard chemistry stack does not satisfy the manifest protocol: "
+            + "; ".join(mismatches)
+        )
+
     engine_rows, evaluated_rows, summary = aggregate(
         engine_paths=engine_paths,
         evaluated_paths=evaluated_paths,
@@ -228,7 +264,18 @@ def main() -> int:
     )
 
     args.output_root.mkdir(parents=True, exist_ok=True)
-    _write_cases(args.output_root / "engine_cases.json", engine_rows)
+    (args.output_root / "engine_cases.json").parent.mkdir(
+        parents=True, exist_ok=True
+    )
+    (args.output_root / "engine_cases.json").write_text(
+        json.dumps(
+            {"cases": engine_rows, "chemistry_stack": chemistry_stack},
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     (args.output_root / "evaluated_cases.json").write_text(
         json.dumps(
             {"cases": evaluated_rows, "pose_evidence": pose_evidence},
