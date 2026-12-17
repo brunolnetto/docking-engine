@@ -77,6 +77,8 @@ python -m pip install -e ".[ducklake]"
 from datetime import timedelta
 
 from moldock.backends import VinaBackend
+
+backend = VinaBackend(
     execution_timeout=timedelta(minutes=30),
 )
 ```
