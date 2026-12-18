@@ -32,7 +32,7 @@ ducklake = [
     "pytz>=2024.1",
 ]
 meeko = [
-    "meeko>=0.8,<0.9",
+    "meeko>=0.9,<0.10",
 ]
 pdf = [
     "reportlab>=5,<6",
