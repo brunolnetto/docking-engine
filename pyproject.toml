@@ -13,7 +13,7 @@ benchmark = [
     "duckdb>=1.5.5,<1.6",
     "gemmi>=0.7,<0.8",
     "meeko==0.8.0",
-    "posebusters==0.6.5",
+    "posebusters==0.7.1",
     "pytz>=2024.1",
     "rdkit==2026.9.3",
     "scipy>=1.14,<2",
